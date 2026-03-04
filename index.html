@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Master Control Panel</title>
+    <style>
+        body { font-family: sans-serif; padding: 50px; background: #f0f4f8; }
+        .panel { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 500px; margin: auto; }
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+        textarea { width: 100%; height: 100px; margin: 10px 0; }
+        button { background: #2b6cb0; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <h2>Control de CRM</h2>
+        <p>Bloquear Sistema:</p>
+        <input type="checkbox" id="bloqueoCheck">
+        
+        <p>Mensaje de Notificación:</p>
+        <textarea id="msgInput" placeholder="Escribe el mensaje para los usuarios..."></textarea>
+        
+        <button onclick="updateConfig()">APLICAR CAMBIOS</button>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN (Debes llenar esto)
+        const TOKEN = "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2tpaWtlemxhYnMvc2RrX2NybS9tYWluL2NsaWVudC5qc29u"; 
+        const REPO = "kiikezlabs/sdk_crm";
+        const FILE_PATH = "client.json";
+
+        async function updateConfig() {
+            const statusLabel = document.getElementById('status');
+            statusLabel.innerText = "Actualizando...";
+
+            try {
+                // 1. Obtener el archivo actual para tener el SHA (obligatorio en GitHub API)
+                const getRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${FILE_PATH}`, {
+                    headers: { "Authorization": `token ${TOKEN}` }
+                });
+                const fileData = await getRes.json();
+
+                // 2. Preparar el nuevo JSON
+                const newContent = {
+                    bloqueado: document.getElementById('bloqueoCheck').checked,
+                    mensaje_bloqueo: "Acceso restringido.",
+                    notificacion: {
+                        activo: true,
+                        mensaje: document.getElementById('msgInput').value,
+                        intervalo_minutos: 5
+                    }
+                };
+
+                // 3. Subir el cambio
+                const putRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${FILE_PATH}`, {
+                    method: "PUT",
+                    headers: { "Authorization": `token ${TOKEN}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: "Update from Control Panel",
+                        content: btoa(JSON.stringify(newContent, null, 2)),
+                        sha: fileData.sha
+                    })
+                });
+
+                if(putRes.ok) statusLabel.innerText = "✅ ¡Cambios aplicados con éxito!";
+                else statusLabel.innerText = "❌ Error al actualizar.";
+
+            } catch (e) { statusLabel.innerText = "❌ Error: " + e.message; }
+        }
+    </script>
+</body>
+</html>

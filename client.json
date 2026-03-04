@@ -1,0 +1,9 @@
+{
+  "bloqueado": false,
+  "mensaje_bloqueo": "Acceso restringido por administración. Contacte a soporte.",
+  "notificacion": {
+    "activo": true,
+    "mensaje": "¡Atención equipo! Revisar las nuevas políticas de ventas en el menú principal.",
+    "intervalo_minutos": 5
+  }
+}
