@@ -1,73 +1,104 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-    <title>Master Control Panel</title>
+    <meta charset="UTF-8">
+    <title>Master Control Panel - CRM</title>
     <style>
-        body { font-family: sans-serif; padding: 50px; background: #f0f4f8; }
-        .panel { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 500px; margin: auto; }
-        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
-        textarea { width: 100%; height: 100px; margin: 10px 0; }
-        button { background: #2b6cb0; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background: #f0f4f8; display: flex; justify-content: center; }
+        .panel { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h2 { color: #2d3748; margin-top: 0; border-bottom: 2px solid #edf2f7; padding-bottom: 15px; }
+        .field { margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin-bottom: 8px; color: #4a5568; }
+        textarea { width: 100%; height: 100px; padding: 12px; border: 2px solid #e2e8f0; border-radius: 10px; resize: none; box-sizing: border-box; }
+        .switch-container { display: flex; align-items: center; gap: 10px; }
+        button { width: 100%; background: #3182ce; color: white; border: none; padding: 14px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: background 0.3s; }
+        button:hover { background: #2b6cb0; }
+        #status { margin-top: 15px; font-size: 0.9rem; text-align: center; font-weight: 600; }
     </style>
 </head>
 <body>
+
     <div class="panel">
         <h2>Control de CRM</h2>
-        <p>Bloquear Sistema:</p>
-        <input type="checkbox" id="bloqueoCheck">
         
-        <p>Mensaje de Notificación:</p>
-        <textarea id="msgInput" placeholder="Escribe el mensaje para los usuarios..."></textarea>
-        
+        <div class="field">
+            <div class="switch-container">
+                <input type="checkbox" id="bloqueoCheck" style="width: 20px; height: 20px;">
+                <label for="bloqueoCheck">Bloquear Sistema por completo</label>
+            </div>
+        </div>
+
+        <div class="field">
+            <label>Mensaje de Notificación (cada 5 min):</label>
+            <textarea id="msgInput" placeholder="Escribe el mensaje que verán los usuarios..."></textarea>
+        </div>
+
         <button onclick="updateConfig()">APLICAR CAMBIOS</button>
         <p id="status"></p>
     </div>
 
     <script>
-        // CONFIGURACIÓN (Debes llenar esto)
-        const TOKEN = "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"; 
-        const REPO = "wallaceaburto04-design/sis_log";
+        // CONFIGURACIÓN CORREGIDA SEGÚN TUS IMÁGENES
+        const TOKEN = "TU_NUEVO_TOKEN_AQUI"; // REEMPLAZA ESTO POR EL NUEVO QUE GENERES
+        const REPO = "wallaceaburto04-design/sis_log"; 
         const FILE_PATH = "client.json";
 
         async function updateConfig() {
             const statusLabel = document.getElementById('status');
-            statusLabel.innerText = "Actualizando...";
+            const isBloqueado = document.getElementById('bloqueoCheck').checked;
+            const mensaje = document.getElementById('msgInput').value;
+
+            statusLabel.innerText = "⏳ Conectando con GitHub...";
+            statusLabel.style.color = "#3182ce";
 
             try {
-                // 1. Obtener el archivo actual para tener el SHA (obligatorio en GitHub API)
+                // 1. Obtener el SHA del archivo actual
                 const getRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${FILE_PATH}`, {
                     headers: { "Authorization": `token ${TOKEN}` }
                 });
+                
+                if (!getRes.ok) throw new Error("No se pudo obtener el archivo. Verifica el TOKEN y el REPO.");
                 const fileData = await getRes.json();
 
-                // 2. Preparar el nuevo JSON
+                // 2. Preparar el nuevo contenido JSON
                 const newContent = {
-                    bloqueado: document.getElementById('bloqueoCheck').checked,
-                    mensaje_bloqueo: "Acceso restringido.",
+                    bloqueado: isBloqueado,
+                    mensaje_bloqueo: "Acceso denegado temporalmente.",
                     notificacion: {
-                        activo: true,
-                        mensaje: document.getElementById('msgInput').value,
+                        activo: mensaje.length > 0,
+                        mensaje: mensaje,
                         intervalo_minutos: 5
                     }
                 };
 
-                // 3. Subir el cambio
+                // 3. Actualizar en GitHub
                 const putRes = await fetch(`https://api.github.com/repos/${REPO}/contents/${FILE_PATH}`, {
                     method: "PUT",
-                    headers: { "Authorization": `token ${TOKEN}`, "Content-Type": "application/json" },
+                    headers: { 
+                        "Authorization": `token ${TOKEN}`,
+                        "Content-Type": "application/json" 
+                    },
                     body: JSON.stringify({
-                        message: "Update from Control Panel",
-                        content: btoa(JSON.stringify(newContent, null, 2)),
+                        message: "Update CRM Config",
+                        content: btoa(unescape(encodeURIComponent(JSON.stringify(newContent, null, 2)))),
                         sha: fileData.sha
                     })
                 });
 
-                if(putRes.ok) statusLabel.innerText = "✅ ¡Cambios aplicados con éxito!";
-                else statusLabel.innerText = "❌ Error al actualizar.";
+                if (putRes.ok) {
+                    statusLabel.innerText = "✅ ¡Cambios aplicados! El CRM se actualizará en unos minutos.";
+                    statusLabel.style.color = "#38a169";
+                } else {
+                    const errorData = await putRes.json();
+                    throw new Error(errorData.message);
+                }
 
-            } catch (e) { statusLabel.innerText = "❌ Error: " + e.message; }
+            } catch (e) {
+                statusLabel.innerText = "❌ Error: " + e.message;
+                statusLabel.style.color = "#e53e3e";
+                console.error(e);
+            }
         }
     </script>
 </body>
-
 </html>
